@@ -1,0 +1,12 @@
+﻿using CleanArchitecture.Kernel.Application.Commands;
+using CleanArchitecture.Kernel.Application.Queries;
+
+namespace CleanArchitecture.Kernel.Application.Mediator;
+
+public interface IMediator
+{
+    Task<Result> Send(ICommand command, CancellationToken cancellationToken = default);
+    Task<Result<TResponse>> Send<TResponse>(IQuery<TResponse> query, CancellationToken cancellationToken = default);
+    Task Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default)
+        where TNotification : INotification;
+}
