@@ -1,21 +1,24 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net8.0</TargetFramework>
+		<TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 		<PackageId>CleanArchitecture.Kernel</PackageId>
 		<Version>1.0.0</Version>
-		<Authors>Andrés</Authors>
-		<Company>Andrés</Company>
+		<Authors>Andrés Mariño</Authors>
+		<Company>Andrés Mariño</Company>
 		<Description>Minimal, dependency-free Clean Architecture kernel for .NET applications. Includes Result, Entity, AggregateRoot, ValueObject, Domain Events, and Mediator patterns.</Description>
 		<PackageTags>clean-architecture;ddd;cqrs;kernel;architecture;domain-driven-design;mediator</PackageTags>
-		<RepositoryUrl>https://github.com/YOUR_REPO/clean-architecture-kernel</RepositoryUrl>
-		<PackageProjectUrl>https://github.com/YOUR_REPO/clean-architecture-kernel</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/ffamaximus/clean-architecture-kernel-core</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		<PackageProjectUrl>https://github.com/ffamaximus/clean-architecture-kernel-core</PackageProjectUrl>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<NoWarn>1591</NoWarn>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
+		<PackageIcon>icon.png</PackageIcon>
+		<PackageIconFullPath>icon.png</PackageIconFullPath>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -24,6 +27,10 @@
 
 	<ItemGroup>
 	  <Folder Include="Domain\Events\" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Include="icon.png" Pack="true" PackagePath="" />
 	</ItemGroup>
 
 </Project>

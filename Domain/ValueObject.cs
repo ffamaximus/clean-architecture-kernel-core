@@ -6,10 +6,7 @@ public abstract class ValueObject
 
     public override bool Equals(object? obj)
     {
-        if (obj is not ValueObject other)
-            return false;
-
-        return GetEqualityComponents().SequenceEqual(other.GetEqualityComponents());
+        return obj is ValueObject other && GetEqualityComponents().SequenceEqual(other.GetEqualityComponents());
     }
 
     public override int GetHashCode() =>

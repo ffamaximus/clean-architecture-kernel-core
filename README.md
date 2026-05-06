@@ -1,50 +1,55 @@
 # CleanArchitecture.Kernel
 
-Lightweight, dependency-free primitives for implementing Clean Architecture, Domain-Driven Design (DDD) and CQRS in .NET.
+[![NuGet Version](https://img.shields.io/nuget/v/CleanArchitecture.Kernel.svg?style=flat-square)](https://www.nuget.org/packages/CleanArchitecture.Kernel/)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+
+Lightweight, dependency-free primitives for implementing Clean Architecture, Domain-Driven Design (DDD), and CQRS in .NET applications.
 
 ## Overview
 
-`CleanArchitecture.Kernel` provides a small, focused set of abstractions that make it easier to model domain-centered applications without pulling in infrastructure or framework dependencies.
+`CleanArchitecture.Kernel` provides a small, focused set of abstractions designed to simplify the modeling of domain-centered applications without introducing infrastructure or framework dependencies. It aims to be a high-performance, foundational library for building robust and scalable systems.
 
-Key goals:
-- Minimal, well-documented primitives
-- Framework-agnostic (suitable for web, serverless, desktop, or worker apps)
-- No runtime dependencies
-- Compatible with .NET 8 and later
+### Key Features:
+-   **Minimal & Focused:** A small, well-documented API surface.
+-   **Framework-Agnostic:** Suitable for various application types (web, serverless, desktop, worker apps).
+-   **Dependency-Free:** No external runtime dependencies, ensuring a lean footprint.
+-   **High Performance:** Optimized Mediator implementation using wrapper patterns and caching for efficient command/query dispatch.
+-   **Testability:** Designed for easy unit testing and composition.
+-   **Modern .NET:** Compatible with .NET 8 and later.
 
-Included primitives:
-
-- `Result` / `Result<T>`
-- `Entity<TId>`
-- `AggregateRoot<TId>`
-- `ValueObject`
-- `DomainEvent`
-- `ICommand`, `IQuery`
-- `ICommandHandler<TCommand>`, `IQueryHandler<TQuery, TResult>`
-- `Mediator`
+### Included Primitives:
+-   `Result` / `Result<T>`: For explicit error handling and success/failure representation.
+-   `Entity<TId>`: Base class for domain entities with identity.
+-   `AggregateRoot<TId>`: Base class for DDD aggregate roots, extending `Entity`.
+-   `ValueObject`: Base class for implementing value objects.
+-   `DomainEvent`: Base class for domain events.
+-   `ICommand`, `IQuery`, `INotification`: Interfaces for CQRS messages.
+-   `ICommandHandler<TCommand>`, `IQueryHandler<TQuery, TResult>`, `INotificationHandler<TNotification>`: Interfaces for handling CQRS messages.
+-   `IMediator`: Interface for dispatching commands, queries, and notifications.
+-   `IPipelineBehavior<TRequest, TResponse>`: For cross-cutting concerns in the Mediator pipeline.
 
 These building blocks are intentionally minimal and designed to be composed into larger architectures (microservices, monoliths, event-driven systems, serverless functions, etc.).
 
 ## Installation
 
-Install from NuGet:
+Install the package from NuGet:
 
 ```bash
 dotnet add package CleanArchitecture.Kernel
 ```
 
-## Quick examples
+## Quick Examples
 
-Result usage:
+### Result Usage:
 
 ```csharp
 var result = Result.Ok();
 if (result.IsFailure) Console.WriteLine(result.Error);
 
-var userResult = Result<string>.Ok("User created");
+var userResult = Result<string>.Ok("User created successfully!");
 ```
 
-Entity / AggregateRoot:
+### Entity / AggregateRoot:
 
 ```csharp
 public class User : Entity<Guid>
@@ -63,7 +68,7 @@ public class Order : AggregateRoot<Guid>
 }
 ```
 
-Value object:
+### Value Object:
 
 ```csharp
 public class Email : ValueObject
@@ -79,61 +84,122 @@ public class Email : ValueObject
 }
 ```
 
-Commands / Queries and handlers:
+### Commands / Queries and Handlers:
 
 ```csharp
+// Define a Command and its Handler
 public record CreateUserCommand(string Email) : ICommand;
-public record GetUserQuery(Guid Id) : IQuery<User>;
 
 public class CreateUserHandler : ICommandHandler<CreateUserCommand>
 {
     public Task<Result> Handle(CreateUserCommand command, CancellationToken ct)
     {
-        // Domain logic...
+        // Domain logic to create a user...
+        Console.WriteLine($"Creating user with email: {command.Email}");
         return Task.FromResult(Result.Ok());
     }
 }
+
+// Define a Query and its Handler
+public record GetUserQuery(Guid Id) : IQuery<User>;
 
 public class GetUserHandler : IQueryHandler<GetUserQuery, User>
 {
     public Task<Result<User>> Handle(GetUserQuery query, CancellationToken ct)
     {
+        // Logic to retrieve a user...
         var user = new User(query.Id, "test@mail.com");
         return Task.FromResult(Result<User>.Ok(user));
     }
 }
 ```
 
-Mediator usage:
+### Mediator Usage and Setup:
+
+First, register the Mediator and your handlers in your `Program.cs` or `Startup.cs`:
 
 ```csharp
-var mediator = new Mediator(serviceProvider);
-var result = await mediator.Send(new CreateUserCommand("test@mail.com"));
+using CleanArchitecture.Kernel.Application.Mediator;
+using Microsoft.Extensions.DependencyInjection;
+using System.Reflection;
+
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        var builder = WebApplication.CreateBuilder(args);
+
+        // Register Mediator and scan for handlers in the current assembly
+        builder.Services.AddMediator(Assembly.GetExecutingAssembly());
+
+        // Or to scan all loaded assemblies:
+        // builder.Services.AddMediator();
+
+        var app = builder.Build();
+
+        // Example usage:
+        app.Run(async (context) =>
+        {
+            var mediator = context.RequestServices.GetRequiredService<IMediator>();
+
+            // Sending a Command
+            var commandResult = await mediator.Send(new CreateUserCommand("new.user@example.com"));
+            if (commandResult.IsSuccess)
+            {
+                await context.Response.WriteAsync("Command executed successfully!");
+            }
+            else
+            {
+                await context.Response.WriteAsync($"Command failed: {commandResult.Error}");
+            }
+
+            // Sending a Query
+            var queryResult = await mediator.Send(new GetUserQuery(Guid.NewGuid()));
+            if (queryResult.IsSuccess)
+            {
+                await context.Response.WriteAsync($"\nQuery executed successfully! User: {queryResult.Value.Email}");
+            }
+            else
+            {
+                await context.Response.WriteAsync($"\nQuery failed: {queryResult.Error}");
+            }
+        });
+
+        app.Run();
+    }
+}
 ```
 
-## Design principles
+## Design Principles
 
-- Single-responsibility, small API surface
-- No external dependencies or opinionated frameworks
-- Predictable behavior and explicit results
-- Designed for testability and composition
+-   **Single-Responsibility:** Small, focused API surface for each primitive.
+-   **No External Dependencies:** Ensures a lightweight and flexible core.
+-   **Predictable Behavior:** Explicit `Result` types for clear success/failure outcomes.
+-   **High Performance:** Optimized Mediator dispatch for minimal overhead.
+-   **Testability & Composition:** Designed for easy unit testing and integration into complex systems.
 
 ## Roadmap
 
-- Pipeline behaviors: logging, validation, metrics
-- Async domain event dispatcher
-- Notification pattern
-- Optional integrations (Redis, Kafka, RabbitMQ)
-- Source generators to reduce boilerplate
+-   **Pipeline Behaviors:** Built-in support for logging, validation, and metrics.
+-   **Async Domain Event Dispatcher:** Enhanced event handling capabilities.
+-   **Notification Pattern:** Improved handling of side effects and notifications.
+-   **Optional Integrations:** (e.g., Redis, Kafka, RabbitMQ) for advanced scenarios.
+-   **Source Generators:** To further reduce boilerplate code.
 
 ## Contributing
 
-Contributions, issues and pull requests are welcome. Please follow these guidelines:
+Contributions, issues, and pull requests are welcome! Please follow these guidelines:
 
-- Open an issue to discuss non-trivial changes before implementing
-- Keep changes small and focused
-- Add unit tests for new behavior
+-   Open an issue to discuss non-trivial changes before implementing.
+-   Keep changes small and focused.
+-   Add unit tests for new behavior and bug fixes.
+
+## Support
+
+This project is developed and maintained by **Andrés Mariño**. If you find this library useful and would like to support its continued development, you can buy me a coffee!
+
+[![Buy Me a Coffee at Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Me-red?style=flat-square&logo=ko-fi)](https://ko-fi.com/andresdev21)
 
 ## License
 
-MIT License
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
