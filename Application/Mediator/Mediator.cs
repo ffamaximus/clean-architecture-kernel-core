@@ -40,6 +40,18 @@ public class Mediator : IMediator
         return await wrapper.Handle(query, _provider, cancellationToken);
     }
 
+    public async Task<IAsyncEnumerable<TResponse>> Send<TResponse>(IStreamQuery<TResponse> query, CancellationToken cancellationToken = default)
+    {
+        var requestType = query.GetType();
+        var wrapper = (StreamWrapperBase<TResponse>)SendWrappers.GetOrAdd(requestType, t =>
+        {
+            var wrapperType = typeof(SendStreamQueryWrapper<,>).MakeGenericType(t, typeof(TResponse));
+            return Activator.CreateInstance(wrapperType)!;
+        });
+
+        return wrapper.Handle(query, _provider, cancellationToken);
+    }
+
     public async Task Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default)
         where TNotification : INotification
     {
@@ -91,6 +103,20 @@ public class Mediator : IMediator
         }
     }
 
+    private abstract class StreamWrapperBase<TResponse>
+    {
+        public abstract IAsyncEnumerable<TResponse> Handle(object query, IServiceProvider provider, CancellationToken ct);
+    }
+
+    private class SendStreamQueryWrapper<TQuery, TResponse> : StreamWrapperBase<TResponse> where TQuery : IStreamQuery<TResponse>
+    {
+        public override IAsyncEnumerable<TResponse> Handle(object query, IServiceProvider provider, CancellationToken ct)
+        {
+            var handler = provider.GetRequiredService<IStreamQueryHandler<TQuery, TResponse>>();
+            return handler.Handle((TQuery)query, ct);
+        }
+    }
+
     private abstract class PublishWrapperBase
     {
         public abstract Task Handle(object notification, IServiceProvider provider, CancellationToken ct);
@@ -101,10 +127,8 @@ public class Mediator : IMediator
         public override async Task Handle(object notification, IServiceProvider provider, CancellationToken ct)
         {
             var handlers = provider.GetServices<INotificationHandler<TNotification>>();
-            foreach (var handler in handlers)
-            {
-                await handler.Handle((TNotification)notification, ct);
-            }
+            var tasks = handlers.Select(handler => handler.Handle((TNotification)notification, ct));
+            await Task.WhenAll(tasks);
         }
     }
 

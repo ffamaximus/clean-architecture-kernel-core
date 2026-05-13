@@ -1,7 +1,16 @@
-﻿namespace CleanArchitecture.Kernel.Application.Mediator.Behaviors;
+﻿using Microsoft.Extensions.Logging;
+
+namespace CleanArchitecture.Kernel.Application.Mediator.Behaviors;
 
 public class ExceptionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
 {
+    private readonly ILogger<ExceptionBehavior<TRequest, TResponse>> _logger;
+
+    public ExceptionBehavior(ILogger<ExceptionBehavior<TRequest, TResponse>> logger)
+    {
+        _logger = logger;
+    }
+
     public async Task<TResponse> Handle(
         TRequest request,
         CancellationToken cancellationToken,
@@ -13,7 +22,7 @@ public class ExceptionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unhandled exception for {typeof(TRequest).Name}: {ex.Message}");
+            _logger.LogError(ex, "Unhandled exception for {RequestType}: {Message}", typeof(TRequest).Name, ex.Message);
             throw;
         }
     }

@@ -1,9 +1,17 @@
 ﻿using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 
-namespace CleanArchitecture.Kernel.Application.Mediator;
+namespace CleanArchitecture.Kernel.Application.Mediator.Behaviors;
 
 public class PerformanceBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
 {
+    private readonly ILogger<PerformanceBehavior<TRequest, TResponse>> _logger;
+
+    public PerformanceBehavior(ILogger<PerformanceBehavior<TRequest, TResponse>> logger)
+    {
+        _logger = logger;
+    }
+
     public async Task<TResponse> Handle(
         TRequest request,
         CancellationToken cancellationToken,
@@ -14,7 +22,7 @@ public class PerformanceBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
         var response = await next();
 
         sw.Stop();
-        Console.WriteLine($"{typeof(TRequest).Name} executed in {sw.ElapsedMilliseconds}ms");
+        _logger.LogInformation("{RequestType} executed in {ElapsedMilliseconds}ms", typeof(TRequest).Name, sw.ElapsedMilliseconds);
 
         return response;
     }
